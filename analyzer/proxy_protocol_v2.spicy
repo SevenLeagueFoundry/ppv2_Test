@@ -1,0 +1,152 @@
+# TODO: Define your analyzer here.
+
+module PROXY_PROTOCOL_V2;
+
+import spicy;
+
+type IPv4Address = unit {
+    src: addr &ipv4;
+    dest: addr &ipv4;
+    src_port: uint16;
+    dest_port: uint16;
+};
+
+type IPv6Address = unit {
+    src: addr &ipv6;
+    dest: addr &ipv6;
+    src_port: uint16;
+    dest_port: uint16;
+};
+
+type UNIXAddress = unit {
+    src: bytes &size=(108);
+    dest: bytes &size=(108);
+};
+
+type Sub_TLV = unit {
+    tag: uint8;
+    length: uint16;
+    value: bytes &size=(self.length);
+
+    on %init    { print "     Sub-TLV"; }
+    on tag      { print "     Tag:                     0x%02x"         % self.tag; } 
+    on length   { print "     Length:                  0x%02x"         % self.length; } 
+    on value    { print "     Value:                   0x%02x"         % self.value; } 
+};
+
+type TLV = unit(sub_tlv: bool) {
+    tag: uint8;
+    length: uint16;
+
+    switch (self.tag)
+    {
+        0x01 -> {value: bytes &size=(self.length); sub_tlvs: Sub_TLV[] &size=(0) &try; }
+        0x02 -> {value: bytes &size=(self.length); sub_tlvs: Sub_TLV[] &size=(0) &try; }
+        0x03 -> {value: bytes &size=(self.length); sub_tlvs: Sub_TLV[] &size=(0) &try; }
+        0x04 -> {value: bytes &size=(self.length); sub_tlvs: Sub_TLV[] &size=(0) &try; }
+        0x05 -> {value: bytes &size=(self.length); sub_tlvs: Sub_TLV[] &size=(0) &try; }
+        0x20 -> {
+            value: bytes &size=(0);
+            client: uint8;
+            verify: uint32;
+            sub_tlvs: Sub_TLV[] &size=(self.length - 5) &try;
+            }
+        0x21 -> {value: bytes &size=(self.length); sub_tlvs: Sub_TLV[] &size=(0) &try;}
+        0x22 -> {value: bytes &size=(self.length); sub_tlvs: Sub_TLV[] &size=(0) &try;}
+        0x23 -> {value: bytes &size=(self.length); sub_tlvs: Sub_TLV[] &size=(0) &try;}
+        0x24 -> {value: bytes &size=(self.length); sub_tlvs: Sub_TLV[] &size=(0) &try;}
+        0x25 -> {value: bytes &size=(self.length); sub_tlvs: Sub_TLV[] &size=(0) &try;}
+        0x30 -> {value: bytes &size=(self.length); sub_tlvs: Sub_TLV[] &size=(0) &try;}
+    };
+
+        on %init                                 { print "TLV"; }
+        on tag                                   { print "Tag:                     0x%02x"         % self.tag; }
+        on length                                { print "Length:                  0x%02x"         % self.length; }
+        on value    { if (self.value != b"\x00") { print "Value:                   0x%02x"         % self.value; } }
+        on client                                { print "Client:                  0x%02x"         % self.client; }
+        on verify                                { print "Verify:                  0x%02x"         % self.verify; }
+};
+
+# type PP2_TYPE_SSL = unit(length: uint16) {
+#     #var sub_tlv_iterator: uint8;
+    
+#     client: uint8;
+#     verify: uint32;
+#     sub_tlvs: TLV(True)[] &size=(length - 5);
+
+#     on client       { print "Client:                  0x%02x"         % self.client; }
+#     on verify       { print "Verify:                  0x%02x"         % self.verify; }
+# };
+
+public type Header = unit {
+    var header_start: iterator<stream>;
+    var header_end: iterator<stream>;
+    var header_length: uint16;
+    var tlv_length: uint16;
+    var tlv_iterator: uint8 = 0;
+
+    #Start of parsing logic.
+    signature: bytes &size=12 &requires=($$ == b"\x0d\x0a\x0d\x0a\x00\x0d\x0a\x51\x55\x49\x54\x0a") { self.header_start = self.position(); }
+
+    version_command:    uint8;
+    fam_proto:          uint8;
+    len:                uint16 { self.tlv_length = $$;}
+
+    switch (self.fam_proto)
+    {
+        0x00 -> unspec_bytes: bytes &size=(self.tlv_length) {self.tlv_length = 0;}
+        0x11 -> ipv4_address: IPv4Address {self.tlv_length -= 12;}
+        0x12 -> ipv4_address: IPv4Address {self.tlv_length -= 12;}
+        0x21 -> ipv6_address: IPv6Address {self.tlv_length -= 36;}
+        0x22 -> ipv6_address: IPv6Address {self.tlv_length -= 36;}
+        0x31 -> unix_address: UNIXAddress {self.tlv_length -= 108;}
+        0x32 -> unix_address: UNIXAddress {self.tlv_length -= 108;}
+    };
+
+    tlvs: TLV(False)[] &size=(self.tlv_length) &try;
+
+    header_complete: bytes &size=0 {}
+
+    raw: bytes &size=(self.header_length) &parse-at=self.header_start;
+
+    on signature            {print "PPv2 header matched!"; confirm;}
+    on version_command      {print "Version_Command:         0x%02x"     % self.version_command;}
+    on fam_proto            {print "Fam_Proto:               0x%02x"     % self.fam_proto;}
+    on len                  {print "Length:                  %d"         % self.len;}
+
+    on ipv4_address {
+        print "Family:                  IPv4";
+        print "Source Address:          %s"         % self.ipv4_address.src;  
+        print "Destination Address:     %s"         % self.ipv4_address.dest; 
+        print "Source Port:             %s"         % self.ipv4_address.src_port;  
+        print "Destination Port:        %s"         % self.ipv4_address.dest_port; 
+    }
+
+    on ipv6_address {
+        print "Family:                  IPv6";
+        print "Source Address:          %s"         % self.ipv6_address.src;  
+        print "Destination Address:     %s"         % self.ipv6_address.dest; 
+        print "Source Port:             %s"         % self.ipv6_address.src_port;  
+        print "Destination Port:        %s"         % self.ipv6_address.dest_port;         
+    }
+
+    on unix_address {
+        print "Family:                  Unix";
+        print "Source Address:          %s"         % self.unix_address.src;  
+        print "Destination Address:     %s"         % self.unix_address.dest; 
+    }
+
+    on header_complete {
+        self.header_end = self.position();
+        self.header_length = uint16(self.header_end - self.header_start);
+    }
+
+    on raw {
+        print "Header length:           %d"         % (self.header_end - self.header_start);
+        print "Raw data:                0x%02x"     % self.raw;
+    }
+
+    on %done {
+        print "PPv2 header parsing completed.";
+        }
+};

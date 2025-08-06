@@ -1,0 +1,10 @@
+#separator \x09
+#set_separator	,
+#empty_field	(empty)
+#unset_field	-
+#path	dpd
+#open	2025-07-18-02-21-07
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	analyzer	failure_reason
+#types	time	string	addr	port	addr	port	enum	string	string
+1520960012.297209	CbdoDW970J0QFivde	127.0.0.1	47898	127.0.0.1	1883	tcp	PROXY_PROTOCOL_V2	error while parsing PROXY_PROTOCOL_V2
+#close	2025-07-18-02-21-07

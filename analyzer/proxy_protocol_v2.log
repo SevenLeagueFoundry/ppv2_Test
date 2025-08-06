@@ -1,0 +1,10 @@
+#separator \x09
+#set_separator	,
+#empty_field	(empty)
+#unset_field	-
+#path	proxy_protocol_v2
+#open	2025-08-03-17-17-47
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	version	command	family	protocol	src	src_port	dest	dest_port	primary_tlv_count	tlvs	sub_tlv_count	header_length	raw
+#types	time	string	addr	port	addr	port	string	string	string	string	addr	count	addr	count	count	vector[string]	count	count	string
+1520960952.397255	CJgXlu6zfiWo7cwI1	127.0.0.1	48122	127.0.0.1	1883	Version 2 (Binary)	Proxy	IPv4	TCP	127.0.0.1	39754	127.0.0.67	11883	1	tag=0x20 len=15 client=0x01 verify=0x00	1	46	\x0d\x0a\x0d\x0a\x00\x0d\x0aQUIT\x0a!\x11\x00\x1e\x7f\x00\x00\x01\x7f\x00\x00C\x9bJ.k \x00\x0f\x01\x00\x00\x00\x00!\x00\x07TLSv1.2
+#close	2025-08-03-17-17-47

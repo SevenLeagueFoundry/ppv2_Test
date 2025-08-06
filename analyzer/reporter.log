@@ -1,0 +1,10 @@
+#separator \x09
+#set_separator	,
+#empty_field	(empty)
+#unset_field	-
+#path	reporter
+#open	2025-07-27-22-32-29
+#fields	ts	level	message	location
+#types	time	enum	string	string
+1687368780.724685	Reporter::ERROR	no such index (PROXY_PROTOCOL_V2::ppv2_family_map[PROXY_PROTOCOL_V2::family])	./ppv2.zeek, line 81
+#close	2025-07-27-22-32-29

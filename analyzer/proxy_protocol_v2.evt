@@ -1,0 +1,27 @@
+import PROXY_PROTOCOL_V2;
+import Zeek_PROXY_PROTOCOL_V2;
+
+# TODO: Adjust below how/when the analyzer will be activated. The example
+# defines a well-known port to trigger it. For more information, see:
+#
+#   https://docs.zeek.org/projects/spicy/en/latest/zeek.html#interface-definitions-evt-files
+#
+protocol analyzer PROXY_PROTOCOL_V2 over TCP:
+    parse originator with PROXY_PROTOCOL_V2::Header;
+    #parse responder with PROXY_PROTOCOL_V2::Header,
+
+# TODO: Connect Spicy-side events with Zeek-side events. The example just
+# defines a simple example event that forwards the raw data (which in practice
+# you don't want to do!).
+#on PROXY_PROTOCOL_V2::Header -> event PROXY_PROTOCOL_V2::message($conn, $is_orig, self.payload);
+
+# on PROXY_PROTOCOL_V2::Header -> event PROXY_PROTOCOL_V2::message($conn, self.version_command, self.fam_proto);
+# on PROXY_PROTOCOL_V2::Header::ipv4_address -> event PROXY_PROTOCOL_V2::ipv4_address_block(self.ipv4_address);
+# on PROXY_PROTOCOL_V2::Header::ipv6_address -> event PROXY_PROTOCOL_V2::ipv6_address_block(self.ipv6_address);
+# on PROXY_PROTOCOL_V2::Header::unix_address -> event PROXY_PROTOCOL_V2::unix_address_block(self.unix_address);
+on PROXY_PROTOCOL_V2::Header::%done -> event PROXY_PROTOCOL_V2::header($conn, self.version_command, self.fam_proto, self.header_length,self.raw);
+on PROXY_PROTOCOL_V2::Header::%done if (self.fam_proto == 0x21 || self.fam_proto == 0x22)-> event PROXY_PROTOCOL_V2::ipv6_address_block($conn, self.ipv6_address);
+on PROXY_PROTOCOL_V2::Header::%done if (self.fam_proto == 0x11 || self.fam_proto == 0x12)-> event PROXY_PROTOCOL_V2::ipv4_address_block($conn, self.ipv4_address);
+on PROXY_PROTOCOL_V2::Header::%done if (self.fam_proto == 0x31 || self.fam_proto == 0x32)-> event PROXY_PROTOCOL_V2::unix_address_block($conn, self.unix_address);
+on PROXY_PROTOCOL_V2::Header::%done if (self.tlv_length != 0)-> event PROXY_PROTOCOL_V2::tlvs($conn, self.tlvs);
+# on PROXY_PROTOCOL_V2::Header::%done -> event PROXY_PROTOCOL_V2::raw_bytes($conn, self.raw);
